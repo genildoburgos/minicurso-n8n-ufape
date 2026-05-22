@@ -1,0 +1,434 @@
+{
+  "name": "Minicurso n8n - Consulta de CEP com ViaCEP",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "0fa2ef11-59b7-4130-bfe1-75aa374bbae2",
+        "formTitle": "Consulta de CEP - ViaCEP",
+        "formDescription": "Informe um CEP para consultar endereço, bairro, cidade, UF, DDD e código IBGE usando a API pública ViaCEP.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "CEP",
+              "placeholder": "Ex: 55290000",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "responseNode",
+        "options": {
+          "buttonLabel": "Consultar CEP"
+        }
+      },
+      "id": "c8a9e319-cb90-4416-b3f6-cb005a85f11e",
+      "name": "Form Trigger - Receber CEP",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2,
+      "position": [
+        -1168,
+        224
+      ],
+      "webhookId": "0fa2ef11-59b7-4130-bfe1-75aa374bbae2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "cep_limpo",
+              "value": "={{ String($json.CEP || '').replace(/\\D/g, '') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "35408226-06f7-4b98-804e-cc086f947188",
+      "name": "Edit Fields - Normalizar CEP",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -944,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b1",
+              "leftValue": "={{ $json.cep_limpo.length }}",
+              "rightValue": 8,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ccc44a99-a0fd-40ee-abfc-35f113570b84",
+      "name": "IF - CEP tem 8 digitos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -720,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://viacep.com.br/ws/{{ $json.cep_limpo }}/json/",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "760f2535-d80d-489f-b141-327fdd66a8df",
+      "name": "HTTP Request - Consultar ViaCEP",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -480,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.erro }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5127aa27-e37f-4aae-ba82-e4c9f8994c02",
+      "name": "IF - CEP encontrado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -240,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1",
+              "name": "status",
+              "value": "sucesso",
+              "type": "string"
+            },
+            {
+              "id": "d2",
+              "name": "mensagem",
+              "value": "={{ 'CEP localizado com sucesso: ' + $json.cep }}",
+              "type": "string"
+            },
+            {
+              "id": "d3",
+              "name": "cep",
+              "value": "={{ $json.cep }}",
+              "type": "string"
+            },
+            {
+              "id": "d4",
+              "name": "logradouro",
+              "value": "={{ $json.logradouro || 'Nao informado' }}",
+              "type": "string"
+            },
+            {
+              "id": "d5",
+              "name": "bairro",
+              "value": "={{ $json.bairro || 'Nao informado' }}",
+              "type": "string"
+            },
+            {
+              "id": "d6",
+              "name": "cidade",
+              "value": "={{ $json.localidade || 'Nao informado' }}",
+              "type": "string"
+            },
+            {
+              "id": "d7",
+              "name": "estado",
+              "value": "={{ $json.uf || 'Nao informado' }}",
+              "type": "string"
+            },
+            {
+              "id": "d8",
+              "name": "ddd",
+              "value": "={{ $json.ddd || 'Nao informado' }}",
+              "type": "string"
+            },
+            {
+              "id": "d9",
+              "name": "ibge",
+              "value": "={{ $json.ibge || 'Nao informado' }}",
+              "type": "string"
+            },
+            {
+              "id": "d10",
+              "name": "resposta_formatada",
+              "value": "={{ `\n<h1>Endereço encontrado</h1>\n\n<p><strong>CEP:</strong> ${$json.cep}</p>\n<p><strong>Logradouro:</strong> ${$json.logradouro || 'Não informado'}</p>\n<p><strong>Bairro:</strong> ${$json.bairro || 'Não informado'}</p>\n<p><strong>Cidade:</strong> ${$json.localidade || 'Não informado'}</p>\n<p><strong>Estado:</strong> ${$json.uf || 'Não informado'}</p>\n<p><strong>DDD:</strong> ${$json.ddd || 'Não informado'}</p>\n<p><strong>IBGE:</strong> ${$json.ibge || 'Não informado'}</p>\n` }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fc02f1d2-4da7-4e8d-8ebc-f039ee72b03d",
+      "name": "Edit Fields - Resposta sucesso",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "status",
+              "value": "erro",
+              "type": "string"
+            },
+            {
+              "id": "e2",
+              "name": "mensagem",
+              "value": "CEP nao encontrado. Verifique se o numero informado existe e tente novamente.",
+              "type": "string"
+            },
+            {
+              "id": "e3",
+              "name": "resposta_formatada",
+              "value": "CEP nao encontrado. Verifique se o numero informado existe e tente novamente.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "58b7b2a4-7c5a-4f89-ba5f-6dd250c434e3",
+      "name": "Edit Fields - Erro ViaCEP",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "status",
+              "value": "erro",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "mensagem",
+              "value": "CEP invalido. Informe exatamente 8 digitos numericos. Exemplo: 55290000.",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "resposta_formatada",
+              "value": "CEP invalido. Informe exatamente 8 digitos numericos. Exemplo: 55290000.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3602e753-12db-449c-89e7-aedea207c2ab",
+      "name": "Edit Fields - Erro validacao",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -480,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.resposta_formatada }}",
+        "options": {}
+      },
+      "id": "2a15806a-2965-4bfb-81d8-47569ea9ed98",
+      "name": "Respond to Form - Exibir resultado",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        288,
+        112
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Form Trigger - Receber CEP": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields - Normalizar CEP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields - Normalizar CEP": {
+      "main": [
+        [
+          {
+            "node": "IF - CEP tem 8 digitos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - CEP tem 8 digitos?": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Consultar ViaCEP",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields - Erro validacao",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Consultar ViaCEP": {
+      "main": [
+        [
+          {
+            "node": "IF - CEP encontrado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - CEP encontrado?": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields - Resposta sucesso",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields - Erro ViaCEP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields - Resposta sucesso": {
+      "main": [
+        [
+          {
+            "node": "Respond to Form - Exibir resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields - Erro ViaCEP": {
+      "main": [
+        [
+          {
+            "node": "Respond to Form - Exibir resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields - Erro validacao": {
+      "main": [
+        [
+          {
+            "node": "Respond to Form - Exibir resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "15c771ca-67a8-4762-99e6-d039437cc9b1",
+  "meta": {
+    "instanceId": "a9017f68a43470ae96666247663f7184341748cb40d3155fc8d7c61388a1aad2"
+  },
+  "id": "DHvZTqeAvmSUsdxh",
+  "tags": [
+    {
+      "updatedAt": "2026-05-22T13:39:15.519Z",
+      "createdAt": "2026-05-22T13:39:15.519Z",
+      "id": "gX9FgIazVLBrvVr5",
+      "name": "minicurso-n8n"
+    },
+    {
+      "updatedAt": "2026-05-22T13:39:15.519Z",
+      "createdAt": "2026-05-22T13:39:15.519Z",
+      "id": "Cs3Ph4kOy0zNz25x",
+      "name": "viacep"
+    }
+  ]
+}
